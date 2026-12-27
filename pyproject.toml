@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "limes"
+version = "0.1.2"
+description = "Reference implementation of Limes RFC-001 v0.1.2: open, domain-agnostic, Git-backed protocol for continuously verified scientific knowledge."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+dependencies = [
+    "click>=8.1",
+    "cryptography>=42.0",
+    "jsonschema>=4.20",
+    "mcp>=1.0",
+    "referencing>=0.32",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+limes = "limes.cli:main"
+limes-mcp = "limes.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/limes-protocol/limes"
+Repository = "https://github.com/limes-protocol/limes"
+Issues = "https://github.com/limes-protocol/limes/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

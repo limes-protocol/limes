@@ -1,0 +1,420 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://limes-protocol.org/schemas/v0.1/common.schema.json",
+  "title": "Limes Shared Protocol Definitions (v0.1)",
+  "description": "Shared cryptographic identifiers, canonical key fingerprints, author provenance, executable verification contracts, and machine-evaluable reopen triggers referenced by Limes v0.1 schemas.",
+  "$defs": {
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase 64-character hexadecimal SHA-256 digest."
+    },
+    "node_id": {
+      "type": "string",
+      "pattern": "^node_[0-9a-f]{32}$",
+      "description": "128-bit content-addressed Node ID (prefix 'node_' + first 32 hex chars of content_hash)."
+    },
+    "artifact_id": {
+      "type": "string",
+      "pattern": "^art_[0-9a-f]{32}$",
+      "description": "128-bit content-addressed Artifact ID (prefix 'art_' + first 32 hex chars of manifest_hash)."
+    },
+    "attestation_id": {
+      "type": "string",
+      "pattern": "^att_[0-9a-f]{32}$",
+      "description": "128-bit content-addressed Attestation ID (prefix 'att_' + first 32 hex chars of content_hash)."
+    },
+    "receipt_id": {
+      "type": "string",
+      "pattern": "^rec_[0-9a-f]{32}$",
+      "description": "128-bit content-addressed VerificationReceipt ID (prefix 'rec_' + first 32 hex chars of content_hash)."
+    },
+    "target_id": {
+      "type": "string",
+      "pattern": "^(node|att)_[0-9a-f]{32}$",
+      "description": "Unified target identifier allowing attestations and receipts to bind either a Node or a depth-0 Attestation."
+    },
+    "key_fingerprint": {
+      "type": "string",
+      "pattern": "^(?:ed25519:[0-9a-f]{64}|ssh-ed25519:[0-9a-f]{64}|pgp:[0-9a-f]{40,64}|did:key:z[1-9A-HJ-NP-Za-km-z]{32,128})$",
+      "description": "Canonically derived key fingerprint (e.g. ed25519:<sha256-hex-of-raw-32B-pubkey>, ssh-ed25519:<sha256-hex-of-wire-blob>, pgp:<v4/v5-hex>, or did:key)."
+    },
+    "branch_name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$",
+      "description": "Path-safe normalized paradigm branch slug (maps safely to branches/<branch>.json; forbids '/', '..', and leading/trailing punctuation)."
+    },
+    "domain_tag": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$"
+    },
+    "adapter_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{1,62}[a-z0-9]$"
+    },
+    "adapter_strength": {
+      "type": "string",
+      "enum": [
+        "formal",
+        "signed_physical",
+        "deterministic_exec",
+        "statistical",
+        "structured_human"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 4096,
+      "description": "Detached cryptographic signature (e.g., ed25519:<base64>, ssh-ed25519:<base64>, or PGP ASCII-armored) over the object's canonical RFC 8785 (JCS) hash."
+    },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "actor_type", "public_key_fingerprint"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "actor_type": {
+          "type": "string",
+          "enum": ["human", "human_steered_agent", "autonomous_agent"]
+        },
+        "public_key_fingerprint": {
+          "$ref": "#/$defs/key_fingerprint"
+        },
+        "steering_human_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "description": "Required for human_steered_agent (Invariant N-2). Must match keys/<fingerprint>.json."
+        },
+        "agent_model": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "description": "Specific model identifier (e.g., 'gemini-3-pro', 'claude-sonnet-4'). Required for agent actor types."
+        },
+        "model_family": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{1,62}[a-z0-9]$",
+          "description": "Optional normalized model family (e.g., 'gemini', 'claude', 'gpt', 'deepseek', 'llama') used to measure cross-family independence."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "actor_type": { "const": "human_steered_agent" } },
+            "required": ["actor_type"]
+          },
+          "then": {
+            "required": ["steering_human_id", "agent_model"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "actor_type": { "const": "autonomous_agent" } },
+            "required": ["actor_type"]
+          },
+          "then": {
+            "required": ["agent_model"]
+          }
+        }
+      ]
+    },
+    "metric_predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "op", "value"],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "op": {
+          "type": "string",
+          "enum": ["==", "!=", "<", "<=", ">", ">=", "within_tolerance"]
+        },
+        "value": {
+          "type": ["number", "boolean", "string"]
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "op": { "enum": ["<", "<=", ">", ">="] } },
+            "required": ["op"]
+          },
+          "then": {
+            "properties": {
+              "value": { "type": "number" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "op": { "const": "within_tolerance" } },
+            "required": ["op"]
+          },
+          "then": {
+            "required": ["tolerance"],
+            "properties": {
+              "value": { "type": "number" }
+            }
+          }
+        }
+      ]
+    },
+    "verification_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "adapter_id", "contract_role"],
+      "description": "Machine-checkable specification binding a Node's falsifiable statement to what an adapter must verify or refute. Predicates are always written in the positive sense of the node's own assertion.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "formal_proposition",
+            "metric_predicate",
+            "statistical_test",
+            "physical_protocol",
+            "human_rubric"
+          ]
+        },
+        "contract_role": {
+          "type": "string",
+          "enum": ["positive_claim", "negative_reproduction"],
+          "description": "'positive_claim' for claims (satisfied=claim holds, refuted=claim falsified); 'negative_reproduction' for negative_result nodes where predicates encode the observed failure condition (satisfied=failure reproduced cleanly, refuted=method actually succeeds so dead end is falsified)."
+        },
+        "evaluation_mode": {
+          "type": "string",
+          "enum": ["open_replay", "held_out_evaluator"],
+          "default": "open_replay",
+          "description": "'open_replay' runs fully public datasets/artifacts; 'held_out_evaluator' runs author code against a blind test split supplied by a trusted runner to prevent hardcoding and test-set overfitting."
+        },
+        "adapter_id": {
+          "$ref": "#/$defs/adapter_id"
+        },
+        "formal_target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["theorem_name", "statement_hash", "axioms"],
+          "properties": {
+            "theorem_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "statement_hash": {
+              "$ref": "#/$defs/sha256_hex"
+            },
+            "axioms": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          }
+        },
+        "predicates": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/metric_predicate"
+          }
+        },
+        "dataset_hash": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "benchmark_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+        },
+        "budget_limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_wall_seconds": { "type": "number", "exclusiveMinimum": 0 },
+            "max_memory_mb": { "type": "integer", "minimum": 1 },
+            "max_tokens": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "protocol_hash": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "rubric": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["criteria"],
+          "properties": {
+            "criteria": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "formal_proposition" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["formal_target"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": { "enum": ["metric_predicate", "statistical_test"] }
+            },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["predicates"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "physical_protocol" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["protocol_hash"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "human_rubric" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["rubric"]
+          }
+        }
+      ]
+    },
+    "reopen_trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "description": "Structured condition for waking a confirmed_dead_end node. Only non-manual kinds fire automatically in the deterministic graph engine.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "node_status",
+            "dependency_resolved",
+            "metric_threshold",
+            "manual_condition"
+          ]
+        },
+        "target_id": {
+          "$ref": "#/$defs/node_id"
+        },
+        "required_status": {
+          "type": "string",
+          "enum": ["reproducible", "corroborated", "falsified", "scope_narrowed"]
+        },
+        "domain_tag": {
+          "$ref": "#/$defs/domain_tag"
+        },
+        "dataset_hash": {
+          "$ref": "#/$defs/sha256_hex",
+          "description": "Optional dataset scope preventing false wakeups from unrelated benchmarks."
+        },
+        "benchmark_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$",
+          "description": "Optional benchmark scope preventing false wakeups from unrelated tasks."
+        },
+        "adapter_id": {
+          "$ref": "#/$defs/adapter_id"
+        },
+        "metric": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "op": {
+          "type": "string",
+          "enum": ["<", "<=", ">", ">=", "=="]
+        },
+        "value": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "node_status" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["target_id", "required_status"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "dependency_resolved" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["target_id"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "metric_threshold" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["domain_tag", "metric", "op", "value"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "manual_condition" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["description"]
+          }
+        }
+      ]
+    }
+  }
+}

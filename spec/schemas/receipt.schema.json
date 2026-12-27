@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://limes-protocol.org/schemas/v0.1/receipt.schema.json",
+  "title": "Limes Verification Receipt (v0.1)",
+  "description": "A signed, immutable execution record produced by a Verification Adapter evaluating an Artifact against a target's verification_contract. Makes index/graph_state.json deterministically recomputable; runner trust is evaluated locally via trust_lens.trusted_runners or local re-verification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "content_hash",
+    "artifact_id",
+    "target_id",
+    "contract_hash",
+    "adapter_id",
+    "adapter_version",
+    "adapter_strength",
+    "passed",
+    "contract_outcome",
+    "measured_metrics",
+    "execution_log_hash",
+    "elapsed_ms",
+    "diagnostics",
+    "runner",
+    "created_at",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "limes.receipt.v0.1"
+    },
+    "id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/receipt_id"
+    },
+    "content_hash": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex",
+      "description": "Full SHA-256 hex digest of the RFC 8785 (JCS) canonical JSON payload excluding id, content_hash, and signature."
+    },
+    "artifact_id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/artifact_id"
+    },
+    "target_id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/target_id"
+    },
+    "contract_hash": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex",
+      "description": "SHA-256 digest of the RFC 8785 (JCS) canonical verification_contract of target_id (or canonical target hash for depth-1 meta-attestation challenges)."
+    },
+    "adapter_id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/adapter_id"
+    },
+    "adapter_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([+-][a-zA-Z0-9.-]+)?$"
+    },
+    "adapter_strength": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/adapter_strength",
+      "description": "Must match the canonical protocol/config strength mapping for adapter_id (enforced at Stage 0)."
+    },
+    "runner_attestation_mode": {
+      "type": "string",
+      "enum": ["self_reported", "ci_runner", "tee_attested", "hardware_signed"],
+      "default": "self_reported",
+      "description": "Declared provenance of the runner execution environment (informative; actual trust is always governed locally by trust_lens.trusted_runners or local re-verification)."
+    },
+    "passed": {
+      "type": "boolean",
+      "description": "True if the adapter executed cleanly and conclusively evaluated the bound verification_contract."
+    },
+    "contract_outcome": {
+      "type": "string",
+      "enum": ["satisfied", "refuted", "inconclusive", "execution_error"],
+      "description": "Outcome of evaluating the artifact against contract_hash: 'satisfied' confirms the contract (claim holds, or negative_result failure reproduced); 'refuted' falsifies it."
+    },
+    "measured_metrics": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "execution_log_hash": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex"
+    },
+    "elapsed_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    },
+    "runner": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/author"
+    },
+    "created_at": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/timestamp"
+    },
+    "signature": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/signature"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "passed": { "const": true } },
+        "required": ["passed"]
+      },
+      "then": {
+        "properties": {
+          "contract_outcome": { "enum": ["satisfied", "refuted"] }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "passed": { "const": false } },
+        "required": ["passed"]
+      },
+      "then": {
+        "properties": {
+          "contract_outcome": { "enum": ["inconclusive", "execution_error"] }
+        }
+      }
+    }
+  ]
+}

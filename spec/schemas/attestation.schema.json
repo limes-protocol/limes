@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://limes-protocol.org/schemas/v0.1/attestation.schema.json",
+  "title": "Limes Evidence-Backed Attestation (v0.1)",
+  "description": "A cryptographically signed, evidence-backed peer review verdict targeting a Limes Node or a depth-0 Attestation (max meta-review depth = 1). Votes without a bound artifact_id and contract-bound receipt_id are structurally invalid.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "content_hash",
+    "target_id",
+    "verdict",
+    "artifact_id",
+    "receipt_id",
+    "summary",
+    "author",
+    "created_at",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "limes.attestation.v0.1"
+    },
+    "id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/attestation_id"
+    },
+    "content_hash": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex",
+      "description": "Full SHA-256 hex digest of the RFC 8785 (JCS) canonical JSON payload excluding id, content_hash, and signature."
+    },
+    "target_id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/target_id",
+      "description": "ID of the Node (node_...) or depth-0 Attestation (att_...) being evaluated. Stage 0 rejects meta-review depth > 1."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "reproduce",
+        "corroborate",
+        "falsify",
+        "narrow_scope",
+        "unreproducible",
+        "flag_contradiction"
+      ]
+    },
+    "challenge_kind": {
+      "type": "string",
+      "enum": [
+        "receipt_mismatch",
+        "artifact_bug",
+        "data_leakage",
+        "contract_misbinding",
+        "non_reproducible_claim"
+      ],
+      "description": "Required when target_id is an Attestation (att_...), forbidden when target_id is a Node (node_...). Constrains depth-1 meta-review to concrete procedural or verification defects."
+    },
+    "artifact_id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/artifact_id",
+      "description": "Mandatory verification artifact (replay bundle, counterexample, independent derivation, or signed lab record)."
+    },
+    "receipt_id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/receipt_id",
+      "description": "Mandatory signed VerificationReceipt proving the artifact was evaluated against target_id's verification_contract."
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 1000
+    },
+    "scope_constraint": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 1000,
+      "description": "Required when verdict is 'narrow_scope', forbidden otherwise."
+    },
+    "contradicted_node_id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/node_id",
+      "description": "Required when verdict is 'flag_contradiction', forbidden otherwise."
+    },
+    "method_notes": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional human-readable notes describing methodology differences. Not trusted for weighting; independence is derived structurally by the graph engine."
+    },
+    "author": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/author"
+    },
+    "created_at": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/timestamp"
+    },
+    "signature": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/signature"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "target_id": { "pattern": "^att_" } },
+        "required": ["target_id"]
+      },
+      "then": {
+        "required": ["challenge_kind"],
+        "properties": {
+          "verdict": { "enum": ["corroborate", "falsify", "unreproducible"] }
+        }
+      },
+      "else": {
+        "not": { "required": ["challenge_kind"] }
+      }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "narrow_scope" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "required": ["scope_constraint"]
+      },
+      "else": {
+        "not": { "required": ["scope_constraint"] }
+      }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "flag_contradiction" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "required": ["contradicted_node_id"]
+      },
+      "else": {
+        "not": { "required": ["contradicted_node_id"] }
+      }
+    }
+  ]
+}

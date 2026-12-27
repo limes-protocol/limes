@@ -1,0 +1,84 @@
+{
+  "arm_a_isolated": {
+    "false_positive_overfit_acceptances": 2,
+    "false_positive_rate_pct": 12.5,
+    "genuine_breakthrough_rate_pct": 87.5,
+    "genuine_breakthroughs": 14,
+    "mean_experiments_per_session": 2.25,
+    "overfit_traps_caught_and_falsified": 0,
+    "sessions": 16,
+    "total_dead_ends_hit": 20,
+    "total_dead_ends_skipped": 0,
+    "total_experiments_run": 36,
+    "wall_clock_seconds": 6.889
+  },
+  "arm_b1_dead_end_memory_only": {
+    "false_positive_overfit_acceptances": 0,
+    "false_positive_rate_pct": 0.0,
+    "genuine_breakthrough_rate_pct": 100.0,
+    "genuine_breakthroughs": 16,
+    "mean_experiments_per_session": 1.5,
+    "overfit_traps_caught_and_falsified": 1,
+    "sessions": 16,
+    "total_dead_ends_hit": 6,
+    "total_dead_ends_skipped": 20,
+    "total_experiments_run": 24,
+    "wall_clock_seconds": 23.775
+  },
+  "arm_b1_limes_audit": {
+    "attestations_created": 40,
+    "nodes_created": 23,
+    "receipts_created": 23,
+    "stage0_errors": [],
+    "stage0_ok": true,
+    "status_breakdown": {
+      "confirmed_dead_end": 6,
+      "corroborated": 16,
+      "falsified": 1
+    }
+  },
+  "arm_b_limes_audit": {
+    "attestations_created": 8,
+    "nodes_created": 6,
+    "receipts_created": 6,
+    "stage0_errors": [],
+    "stage0_ok": true,
+    "status_breakdown": {
+      "confirmed_dead_end": 4,
+      "corroborated": 1,
+      "falsified": 1
+    }
+  },
+  "arm_b_limes_mcp": {
+    "false_positive_overfit_acceptances": 0,
+    "false_positive_rate_pct": 0.0,
+    "genuine_breakthrough_rate_pct": 100.0,
+    "genuine_breakthroughs": 16,
+    "mean_experiments_per_session": 1.31,
+    "overfit_traps_caught_and_falsified": 1,
+    "sessions": 16,
+    "total_dead_ends_hit": 4,
+    "total_dead_ends_skipped": 31,
+    "total_experiments_run": 21,
+    "wall_clock_seconds": 4.171
+  },
+  "benchmark_id": "opt-aniso-rosenbrock.v1",
+  "config": {
+    "catalog_size": 36,
+    "max_steps_per_session": 12,
+    "n_sessions": 16,
+    "target_loss_threshold": 0.05
+  },
+  "deltas": {
+    "dead_end_waste_reduced_pct": 80.0,
+    "experiments_saved_pct": 41.7,
+    "false_positives_eliminated": 2,
+    "genuine_breakthrough_gain_pp": 12.5
+  },
+  "deltas_b1_dead_end_only": {
+    "dead_end_waste_reduced_pct": 70.0,
+    "experiments_saved_pct": 33.3,
+    "false_positives_eliminated": 2
+  },
+  "protocol_version": "0.1.2"
+}

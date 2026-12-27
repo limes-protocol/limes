@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://limes-protocol.org/schemas/v0.1/branch.schema.json",
+  "title": "Limes Paradigm Branch Manifest (v0.1)",
+  "description": "Declarative manifest for a competing scientific paradigm branch, defining its axiom node set for cross-branch evidence evaluation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "branch",
+    "content_hash",
+    "title",
+    "description",
+    "axiom_nodes",
+    "author",
+    "created_at",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "limes.branch.v0.1"
+    },
+    "branch": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/branch_name"
+    },
+    "content_hash": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex",
+      "description": "Full SHA-256 hex digest of the RFC 8785 (JCS) canonical JSON payload excluding content_hash and signature."
+    },
+    "parent_branch": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/branch_name"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 160
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 4000
+    },
+    "axiom_nodes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/node_id"
+      },
+      "description": "Core assumption/axiom nodes adopted by this paradigm branch."
+    },
+    "contradicted_axioms": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/node_id"
+      },
+      "description": "Optional parent-branch axiom nodes explicitly rejected or replaced by this branch."
+    },
+    "author": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/author"
+    },
+    "created_at": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/timestamp"
+    },
+    "signature": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/signature"
+    }
+  }
+}

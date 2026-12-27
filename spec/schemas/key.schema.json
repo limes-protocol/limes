@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://limes-protocol.org/schemas/v0.1/key.schema.json",
+  "title": "Limes Public Key Registry Record (v0.1)",
+  "description": "Self-signed public key record stored in keys/ enabling 100% offline signature verification, canonical fingerprint derivation, author-identity binding, and safe revocation semantics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "fingerprint",
+    "algorithm",
+    "public_key",
+    "owner_id",
+    "actor_type",
+    "created_at",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "limes.key.v0.1"
+    },
+    "fingerprint": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/key_fingerprint"
+    },
+    "algorithm": {
+      "type": "string",
+      "enum": ["ed25519", "ssh-ed25519", "pgp"]
+    },
+    "public_key": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 8192,
+      "description": "Encoded public key material (base64 Ed25519 raw 32-byte key, OpenSSH public key line, or PGP ASCII-armored public key)."
+    },
+    "owner_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128
+    },
+    "actor_type": {
+      "type": "string",
+      "enum": ["human", "human_steered_agent", "autonomous_agent"]
+    },
+    "steering_human_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128
+    },
+    "agent_model": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 128
+    },
+    "model_family": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,62}[a-z0-9]$"
+    },
+    "external_claims": {
+      "type": "array",
+      "maxItems": 16,
+      "description": "Optional non-authoritative external identity links verifiable by local Web-of-Trust lenses.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "value"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["orcid", "github", "domain", "institutional_dns"]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 256
+          },
+          "proof_uri": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1024
+          }
+        }
+      }
+    },
+    "created_at": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/timestamp"
+    },
+    "revocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "revoked_at"],
+      "description": "Structured revocation record avoiding retroactive vandalism while blocking post-revocation ingress.",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": ["rotated", "compromised"]
+        },
+        "revoked_at": {
+          "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/timestamp"
+        },
+        "superseded_by": {
+          "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/key_fingerprint"
+        },
+        "disputed_hashes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex"
+          },
+          "description": "Explicitly disavowed object content/manifest hashes signed after compromise."
+        }
+      }
+    },
+    "signature": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/signature",
+      "description": "Self-signature over the RFC 8785 (JCS) canonical key record (excluding signature) proving key possession."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "actor_type": { "const": "human_steered_agent" } },
+        "required": ["actor_type"]
+      },
+      "then": {
+        "required": ["steering_human_id", "agent_model"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "actor_type": { "const": "autonomous_agent" } },
+        "required": ["actor_type"]
+      },
+      "then": {
+        "required": ["agent_model"]
+      }
+    }
+  ]
+}

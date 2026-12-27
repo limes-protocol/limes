@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://limes-protocol.org/schemas/v0.1/artifact.schema.json",
+  "title": "Limes Verification Artifact Manifest (v0.1)",
+  "description": "A signed, content-addressed manifest pointing to an immutable artifact payload (code, formal proof, dataset, simulation, protocol, or signed physical lab readout) stored in an external or local CAS.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "manifest_hash",
+    "payload_hash",
+    "kind",
+    "uri",
+    "verification_adapter",
+    "environment",
+    "license",
+    "author",
+    "created_at",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "limes.artifact.v0.1"
+    },
+    "id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/artifact_id"
+    },
+    "manifest_hash": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex",
+      "description": "Full SHA-256 digest of the RFC 8785 (JCS) canonical Artifact manifest excluding id, manifest_hash, and signature. Derives id."
+    },
+    "payload_hash": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex",
+      "description": "Full SHA-256 digest of the immutable artifact payload bytes fetched from uri."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "code_experiment",
+        "formal_proof",
+        "dataset",
+        "simulation",
+        "protocol_spec",
+        "physical_lab_record",
+        "derivation"
+      ]
+    },
+    "uri": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "Immutable CAS/DOI URI (e.g., cas://sha256/<hex>, ipfs://..., https://doi.org/...) or normalized local CAS path (.limes/blobs/<sha256>). Must not escape repository root."
+    },
+    "storage_tier": {
+      "type": "string",
+      "enum": ["local_cas", "remote_cas", "immutable_doi"],
+      "default": "local_cas"
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_uncompressed_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optional safety cap enforced by sandboxed adapters when unpacking archive payloads to defeat decompression bombs."
+    },
+    "verification_adapter": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/adapter_id"
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deterministic"],
+      "properties": {
+        "runtime": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Pinned runtime or container image digest (e.g. oci://..., python:3.14, lean:4.14)."
+        },
+        "dependencies_hash": {
+          "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex"
+        },
+        "hardware_class": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "e.g., cpu-x86_64, gpu-h100, wetlab-liquid-handler."
+        },
+        "random_seeds": {
+          "type": "array",
+          "items": { "type": "integer" }
+        },
+        "deterministic": {
+          "type": "boolean"
+        }
+      }
+    },
+    "entrypoint_argv": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "description": "Execve-style argument vector (e.g., ['python3', 'run.py', '--seed', '42']) executed without shell interpolation. Required for code_experiment and simulation."
+    },
+    "entrypoint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "Non-shell logical entry target (e.g., Lean theorem name or derivation section). Required for formal_proof."
+    },
+    "expected_metrics": {
+      "type": "object",
+      "description": "Expected quantitative or boolean outputs declared by the author for replay comparison.",
+      "additionalProperties": true
+    },
+    "license": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "description": "SPDX license identifier (e.g., Apache-2.0, MIT, CC-BY-4.0)."
+    },
+    "author": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/author"
+    },
+    "created_at": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/timestamp"
+    },
+    "signature": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/signature"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": ["code_experiment", "simulation"]
+          }
+        },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["entrypoint_argv"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": { "const": "formal_proof" }
+        },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["entrypoint"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://limes-protocol.org/schemas/v0.1/node.schema.json",
+  "title": "Limes Atomic Knowledge Node (v0.1)",
+  "description": "An immutable, content-addressed unit of scientific knowledge, inquiry, cross-domain linkage, anomaly, or scoped negative result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "content_hash",
+    "kind",
+    "title",
+    "statement",
+    "domain_tags",
+    "branch",
+    "assumptions",
+    "depends_on",
+    "artifacts",
+    "author",
+    "safety_tier",
+    "created_at",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "limes.node.v0.1"
+    },
+    "id": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/node_id"
+    },
+    "content_hash": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/sha256_hex",
+      "description": "Full SHA-256 hex digest of the RFC 8785 (JCS) canonical JSON payload excluding id, content_hash, and signature."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "hypothesis",
+        "claim",
+        "cross_link",
+        "negative_result",
+        "anomaly",
+        "problem"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 160
+    },
+    "statement": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 10000,
+      "description": "Precise, falsifiable human-readable statement of the claim, link, anomaly, open problem, or failed exploration."
+    },
+    "domain_tags": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/domain_tag"
+      }
+    },
+    "branch": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/branch_name",
+      "default": "main"
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 1000
+      },
+      "description": "Explicit boundary conditions and premises under which this node applies. Inherited transitively along 'requires' edges."
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_id", "relation"],
+        "properties": {
+          "target_id": {
+            "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/node_id"
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "requires",
+              "supports",
+              "blocked_by",
+              "contradicts",
+              "generalizes",
+              "specializes",
+              "supersedes"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "repo_hint": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 512,
+            "description": "Optional mirror/sub-graph repository URI hint for federated cross-repo references."
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/artifact_id"
+      },
+      "description": "Artifact IDs grounding this node."
+    },
+    "verification_contract": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/verification_contract",
+      "description": "Machine-checkable contract binding claims and negative results to verifiable predicates or formal targets."
+    },
+    "failure_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempted_method",
+        "failure_mode",
+        "blocking_assumptions",
+        "reopen_triggers"
+      ],
+      "properties": {
+        "attempted_method": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "failure_mode": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "blocking_assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "reopen_triggers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "description": "Structured conditions that wake this dead end if satisfied later.",
+          "items": {
+            "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/reopen_trigger"
+          }
+        }
+      }
+    },
+    "author": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/author"
+    },
+    "safety_tier": {
+      "type": "string",
+      "enum": ["open", "review_required", "restricted_dual_use"]
+    },
+    "created_at": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/timestamp"
+    },
+    "signature": {
+      "$ref": "https://limes-protocol.org/schemas/v0.1/common.schema.json#/$defs/signature"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "kind": { "const": "negative_result" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["failure_context", "verification_contract"],
+        "properties": {
+          "artifacts": { "minItems": 1 },
+          "verification_contract": {
+            "properties": {
+              "contract_role": { "const": "negative_reproduction" }
+            }
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": ["failure_context"]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "kind": { "const": "claim" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["verification_contract"],
+        "properties": {
+          "artifacts": { "minItems": 1 },
+          "verification_contract": {
+            "properties": {
+              "contract_role": { "const": "positive_claim" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
