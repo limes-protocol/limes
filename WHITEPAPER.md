@@ -53,13 +53,13 @@ Every Limes repository stores append-only, signed JSON manifests (`Node`, `Artif
 ```mermaid
 flowchart LR
     H["Human Steering / Agent"] -->|"limes_preflight (1-call check)"| G
-    H -->|"limes wrap / propose_node"| S["Pre-Ingress Staging\n(Stage 0 Crypto + Stage 1 Safety)"]
-    S -->|"open tier"| N["1. Atomic Node\n+ Verification Contract"]
-    N -->|references| A1["2. Signed Artifact Manifest\n(Payload in External CAS)"]
-    A1 -->|"Adapter.verify(contract)"| R1["3. Signed VerificationReceipt\n(contract_hash + outcome)"]
-    V["Independent Verifier\n(Human + Cross-Family Agent)"] -->|submit_attestation| T["4. Attestation\n(Targets Node OR Attestation)"]
+    H -->|"limes wrap / propose_node"| S["Pre-Ingress Staging (Stage 0 Crypto + Stage 1 Safety)"]
+    S -->|"open tier"| N["1. Atomic Node + Verification Contract"]
+    N -->|references| A1["2. Signed Artifact Manifest (Payload in External CAS)"]
+    A1 -->|"Adapter.verify(contract)"| R1["3. Signed VerificationReceipt (contract_hash + outcome)"]
+    V["Independent Verifier (Human + Cross-Family Agent)"] -->|submit_attestation| T["4. Attestation (Targets Node OR Attestation)"]
     T -->|"MUST bind"| R2["Contract-Bound Receipt + Artifact"]
-    N & R1 & T --> G["5. Pure-Function Derived Graph\n(Confidence, Effective Assumptions,\nUnblocked Dead Ends, Branches)"]
+    N & R1 & T --> G["5. Pure-Function Derived Graph (Confidence, Assumptions, Unblocked Dead Ends, Branches)"]
 ```
 
 ### 3.1 `Node` & Executable Claim Contracts (`limes.node.v0.1`)

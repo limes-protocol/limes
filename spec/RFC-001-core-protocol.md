@@ -293,11 +293,15 @@ Let $A_{\text{valid}}(x)$ be the set of Stage-0-valid, non-self (Invariant A-2),
    - `diversity(a) = 0.75`: `art_a.payload_hash == art_x.payload_hash` with distinct `random_seeds` / `hardware_class` OR distinct `author.model_family` running an equivalent script.
    - `diversity(a) = 1.00`: `art_a.payload_hash != art_x.payload_hash` AND (`rec_a.adapter_id != target_adapter` OR distinct `dependencies_hash`/implementation) with distinct `effective_controller`.
 2. **Per-Attestation Raw Weight:**
-   $$w(a) = \text{strength}(\text{rec}_a.\text{adapter\_id}) \times \text{diversity}(a) \times \text{cal}^{(r-1)}(\text{ctrl}_a) \times \text{lens}(\text{author}_a) \times \text{runner\_trust}(\text{rec}_a)$$
+
+   ```math
+   w(a) = \text{strength}(\text{rec}_a.\text{adapterId}) \times \text{diversity}(a) \times \text{cal}^{(r-1)}(\text{ctrl}_a) \times \text{lens}(\text{author}_a) \times \text{runnerTrust}(\text{rec}_a)
+   ```
+
    where:
-   - $\text{ctrl}_a = \text{effective\_controller}(\text{author}_a)$;
+   - $\text{ctrl}_a = \text{effectiveController}(\text{author}_a)$ (i.e. `effective_controller`);
    - $\text{lens}(\text{author}_a) \in [0.0, 2.0]$ (`1.0` for non-compromised keys under `NEUTRAL_LENS`);
-   - $\text{runner\_trust}(\text{rec}_a) = 1.0$ if locally re-verified or in `trust_lens.trusted_runners[adapter_id]`, `0.5` for an independent non-self unaccredited runner under `NEUTRAL_LENS`, and `0.0` for unverified self-run receipts.
+   - $\text{runnerTrust}(\text{rec}_a) = 1.0$ if locally re-verified or in `trust_lens.trusted_runners[adapter_id]`, `0.5` for an independent non-self unaccredited runner under `NEUTRAL_LENS`, and `0.0` for unverified self-run receipts.
 3. **Dual-Axis Anti-Sybil Capping (Closes 1-Byte Comment Stuffing):**
    - **Axis 1 (Per-Controller Cap):** On target $x$, each distinct `effective_controller` $c$ contributes **at most ONE positive entry** $w^+(c, x) = \max_{a \in A^+(x, c)} w(a)$ and **at most ONE negative entry** $w^-(c, x) = \max_{a \in A^-(x, c)} w(a)$ — regardless of how many mutated scripts (`payload_hash`es) or agent sub-keys $c$ submits!
    - **Axis 2 (Shared-Payload & Model-Family Sublinear Damping):** Across distinct controllers on target $x$:
@@ -305,9 +309,16 @@ Let $A_{\text{valid}}(x)$ be the set of Stage-0-valid, non-self (Invariant A-2),
      - If $m$ distinct controllers share the identical non-null `model_family`, each entry's weight is multiplied by $1 / \sqrt{m}$ (set-order invariant!).
 4. **Popperian Asymmetry & Guarded Formal Kill-Switch:** Let $S^+(x)$ and $S^-(x)$ be the summed dual-axis damped positive and negative controller weights:
    - **Guarded Formal Kill-Switch:** If $x$ has an explicit `verification_contract` AND receives an unrefuted `falsify` attestation $a \in A_{\text{valid}}(x)$ where `rec_a.adapter_strength == "formal"`, `rec_a.passed == true`, `rec_a.contract_outcome == "refuted"`, matching `contract_hash`, **AND** `rec_a` is either **locally re-verified (`rec_a.id ∈ local_verified_receipts`) OR signed by a key in `trust_lens.trusted_runners[rec_a.adapter_id]`**:
-     $$\text{confidence}(x) = 0.0, \quad \text{status}(x) = \text{"falsified"}$$
+
+     ```math
+     \text{confidence}(x) = 0.0, \quad \text{status}(x) = \text{"falsified"}
+     ```
+
    - Otherwise, with prior damping $k = 1.5$ and Popperian penalty $\lambda = 2.0$:
-     $$\text{confidence}(x) = \frac{S^+(x)}{S^+(x) + \lambda S^-(x) + k}$$
+
+     ```math
+     \text{confidence}(x) = \frac{S^+(x)}{S^+(x) + \lambda S^-(x) + k}
+     ```
 
 ### 5.3 Order-Invariant Synchronous Fixed-Point Calibration (Zero Hash-Grinding)
 To eliminate both circularity and `content_hash` grinding:
@@ -318,23 +329,34 @@ To eliminate both circularity and `content_hash` grinding:
    - For each controller $c$, compute its total score delta symmetrically across all $n \in N_{\text{resolved}}^{(r)}$ where $c$ has an active non-self attestation (set-order invariant!):
      - **Accurate corroboration** ($n$ corroborated with $K^+(n)$ corroborating controllers): $+\eta / \sqrt{K^+(n)}$ (if 50 Sybils pile onto an obvious fact, each gets negligible gain and nobody can grind hashes to jump first).
      - **Accurate falsification** ($n$ falsified after $K_{\text{wrong}}^+(n)$ controllers erroneously corroborated it): $+\eta \cdot \bigl(1 + 2 \ln(1 + K_{\text{wrong}}^+(n))\bigr)$.
-     - **Erroneous attestation** (corroborating a falsified node or falsifying a corroborated node): $-2\eta \cdot \bigl(0.5 + 0.5 \cdot \mathbb{I}[\text{formal/signed\_physical resolution}]\bigr)$.
+     - **Erroneous attestation** (corroborating a falsified node or falsifying a corroborated node): $-2\eta \cdot \bigl(0.5 + 0.5 \cdot \mathbb{I}[\text{formal or signed-physical resolution}]\bigr)$.
    - Set $\text{cal}^{(r)}(c) = \text{clamp}\bigl(0.5 + \sum \Delta(c),\, 0.1,\, 1.5\bigr)$ with default $\eta = 0.15$.
 3. Final `graph_state.json` is emitted using $\text{cal}^{(R)}$.
 
 ### 5.4 Downstream Propagation, Assumption Inheritance & Normalized Cross-Branch Matrix
 1. **Falsification Ripple:** When node $A$ becomes `falsified`, every downstream node $B$ reachable via `requires` is flagged `upstream_compromised = true`.
 2. **Automatic Assumption Inheritance (`effective_assumptions`):**
-   $$\text{effective\_assumptions}(n) = n.\text{assumptions} \;\cup\; \text{CorroboratedScopeConstraints}(n) \;\cup\; \bigcup_{(n \xrightarrow{\text{requires}} m)} \text{effective\_assumptions}(m)$$
+
+   ```math
+   \text{effectiveAssumptions}(n) = n.\text{assumptions} \;\cup\; \text{CorroboratedScopeConstraints}(n) \;\cup\; \bigcup_{(n \xrightarrow{\text{requires}} m)} \text{effectiveAssumptions}(m)
+   ```
 3. **Benchmark-Scoped Deterministic Dead-End Wakeup (`reopen_triggers`):** For `confirmed_dead_end` node $D$, `compute_state` evaluates all non-manual triggers:
    - `node_status`: fires iff `graph_state[target_id].status == required_status`.
    - `dependency_resolved`: fires iff `target_id` transitions to `corroborated` (or `reproducible` for `formal`).
    - `metric_threshold`: fires iff any `corroborated` node matching `domain_tag` (AND matching optional `dataset_hash`, `benchmark_id`, and `adapter_id` when specified!) has a verified receipt whose `measured_metrics[metric]` satisfies `op value`.
    - `manual_condition`: NEVER mutates deterministic state automatically; surfaced only as an advisory in `limes_list_unblocked`.
 4. **Bottleneck Leverage Score (Map of Ignorance):** For unresolved `problem`, `anomaly`, or `contested` node $u$:
-   $$\text{leverage}(u) = \sum_{v \in \text{DownstreamBlocked}(u)} \frac{1 + \text{domain\_diversity}(v)}{\text{depth}(u, v)}$$
+
+   ```math
+   \text{leverage}(u) = \sum_{v \in \text{DownstreamBlocked}(u)} \frac{1 + \text{domainDiversity}(v)}{\text{depth}(u, v)}
+   ```
+
 5. **Normalized Net Predictive Cross-Branch Matrix:** For each declared `Branch` $b$ in `branches/` with tested contract-bearing node set $T(b)$ ($|T(b)| \ge 1$) and falsified subset $F(b) \subseteq T(b)$:
-   $$\text{branch\_score}(b) = \frac{\sum_{n \in T(b)} \text{confidence}(n) \cdot \mathbb{I}[\text{corroborated/reproducible}]}{|T(b)| + \lambda \cdot |F(b)| + \text{corroborated\_narrowings}(b) + 0.25 \cdot |\text{axiom\_nodes}(b)|}$$
+
+   ```math
+   \text{branchScore}(b) = \frac{\sum_{n \in T(b)} \text{confidence}(n) \cdot \mathbb{I}[\text{corroborated or reproducible}]}{|T(b)| + \lambda \cdot |F(b)| + \text{corroboratedNarrowings}(b) + 0.25 \cdot |\text{axiomNodes}(b)|}
+   ```
+
    *(Bounded in $[0, 1]$, penalizes falsifications by $\lambda = 2.0$, immune to micro-node splitting inflation, and counts only corroborated `narrow_scope` constraints.)*
 6. **Upstream Attribution Splits:** Damped DAG credit propagation ($\alpha = 0.7$) across `requires`, `supports`, `generalizes`, cited `negative_result` pruning paths, and key verification attestations, with zero-delta pruning.
 
