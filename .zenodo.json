@@ -1,0 +1,22 @@
+{
+  "title": "Limes: An Open, Git-Backed Protocol for Continuously Verified Scientific Knowledge (RFC-001 v0.1.2)",
+  "description": "Domain-agnostic, federated, Git-backed protocol and Python reference implementation for continuously verified scientific knowledge built for humans steering AI agents. Features RFC 8785 canonical JSON, offline Ed25519 keys, executable claim contracts, collective memory of negative results with deterministic reopen triggers, pure set-order-invariant graph derivation, sandbox_exec_v1 (blind held-out evaluator), Lean 4 formal_checker_v1 kernel adapter, cross-family adversarial CI, an 8-tool MCP server, and a reproducible 3-arm empirical A/B benchmark.",
+  "upload_type": "software",
+  "license": "apache-2.0",
+  "creators": [
+    {
+      "name": "Limes Contributors"
+    }
+  ],
+  "keywords": [
+    "open science",
+    "scientific verification",
+    "Model Context Protocol",
+    "Lean 4",
+    "formal verification",
+    "reproducibility",
+    "Git",
+    "AI agents",
+    "knowledge graph"
+  ]
+}
