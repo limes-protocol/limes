@@ -2,6 +2,7 @@
 
 **Version:** 0.1.2 (Red-Team Hardened Core Draft — Domain-Agnostic)  
 **Status:** Request for Critique (RFC)  
+**DOI:** [10.5281/zenodo.25690804](https://doi.org/10.5281/zenodo.25690804)  
 **License:** CC BY 4.0 (Text) / Apache-2.0 (Reference Specifications, Schemas & Code)
 
 ---

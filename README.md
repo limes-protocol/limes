@@ -1,5 +1,7 @@
 # Limes — Open Scientific Knowledge Protocol (RFC-001 v0.1.2)
 
+[![DOI](https://zenodo.org/badge/github/1513897344.svg)](https://doi.org/10.5281/zenodo.25690804) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE) [![Docs: CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-lightgrey.svg)](./LICENSE-DOCS)
+
 > **Core Thesis:** Federated, Git-backed infrastructure for continuously verified scientific knowledge — atomic nodes with executable verification contracts, first-class collective memory of negative results, signed verification receipts, recursive peer review, and an agent-native MCP interface. **No tokens. No static PDFs. No paywalls. Zero centralized servers required.**
 
 ---
@@ -86,10 +88,12 @@ python3 -m venv .venv
 .venv/bin/limes build-index --repo ./my-limes --reverify-formal
 ```
 
-## License
+## License & Provenance
 
 - **Code & Schemas:** Apache License 2.0 ([`LICENSE`](./LICENSE))
 - **Specifications & Whitepaper (`RFC-001`, `WHITEPAPER.md`, `VISION.md`):** CC BY 4.0 ([`LICENSE-DOCS`](./LICENSE-DOCS))
+- **Archival DOI:** [10.5281/zenodo.25690804](https://doi.org/10.5281/zenodo.25690804)
+- **Cryptographic Authorship Provenance:** [`PROVENANCE.md`](./PROVENANCE.md) (signed Ed25519 author key + blinded SHA-256 commitment)
 
 ---
 
